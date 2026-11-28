@@ -45,8 +45,11 @@ function init() {
   cleanUrl(params);
 
   if (deepLink && deepLink !== store.loadDeepLink()) {
-    store.saveDeepLink(deepLink);
-    loadFromUrl(new URL(deepLink, location.href).href);
+    // Erst nach Erfolg merken: Scheitert das Laden (etwa wegen CORS), soll
+    // derselbe Link nach der Korrektur wieder greifen.
+    loadFromUrl(new URL(deepLink, location.href).href).then((ok) => {
+      if (ok) store.saveDeepLink(deepLink);
+    });
   } else {
     checkForUpdates({ silent: true });
   }
