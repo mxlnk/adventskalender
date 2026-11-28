@@ -40,12 +40,13 @@ createServer(async (req, res) => {
     res.writeHead(200, {
       'content-type': types[extname(file)] ?? 'application/octet-stream',
       'cache-control': 'no-cache',
-      'access-control-allow-origin': '*',
     });
     res.end(body);
   } catch {
     res.writeHead(404, { 'content-type': 'text/plain; charset=utf-8' }).end('Nicht gefunden');
   }
-}).listen(port, () => {
+// Nur auf diesem Rechner erreichbar: Das Repository enthält mit inhalte/ auch
+// die unverschlüsselten Bilder und den Schlüssel des geheimen Kalenders.
+}).listen(port, '127.0.0.1', () => {
   console.log(`App: http://localhost:${port}/app/`);
 });

@@ -1,12 +1,14 @@
 // Service Worker: App offline verfügbar machen und Push-Erinnerungen anzeigen.
 //
-// Gecacht wird nur die App selbst (gleiche Herkunft) und die Schriften.
+// Gecacht werden die App selbst, ihre verschlüsselten Inhalte und die Schriften.
 // Bilder und Videos von S3 laufen am Service Worker vorbei: Safari lädt Videos
 // mit Range-Anfragen, und die vertragen sich nicht mit dem Cache-API.
 
 const BUILD = '__BUILD__'; // wird beim Deployment ersetzt
 const SHELL_CACHE = `shell-${BUILD}`;
 const FONT_CACHE = 'fonts-v1';
+// Verschlüsselte Inhalte (app/k/) überdauern App-Updates in einem eigenen Cache.
+const CONTENT_CACHE = 'inhalte-v1';
 const NETWORK_TIMEOUT = 4000;
 
 const SHELL = [
@@ -53,7 +55,13 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
 
   if (url.origin === self.location.origin) {
-    event.respondWith(networkFirst(event, request, url));
+    const isContent = url.pathname.includes('/k/');
+    if (isContent && !url.pathname.endsWith('/kalender.bin')) {
+      // Medien heißen nach ihrem Inhalt und ändern sich nie: einmal geladen, immer da.
+      event.respondWith(cacheFirst(request, CONTENT_CACHE));
+    } else {
+      event.respondWith(networkFirst(event, request, url, isContent ? CONTENT_CACHE : SHELL_CACHE));
+    }
   } else if (url.hostname === 'fonts.googleapis.com' || url.hostname === 'fonts.gstatic.com') {
     event.respondWith(cacheFirst(request, FONT_CACHE));
   }
@@ -61,8 +69,8 @@ self.addEventListener('fetch', (event) => {
 
 // Netz zuerst, damit neue Versionen sofort ankommen. Ohne Netz, oder wenn es
 // länger als NETWORK_TIMEOUT dauert, kommt die gespeicherte Fassung.
-async function networkFirst(event, request, url) {
-  const cache = await caches.open(SHELL_CACHE);
+async function networkFirst(event, request, url, cacheName) {
+  const cache = await caches.open(cacheName);
   const key = request.mode === 'navigate' ? self.registration.scope : url.origin + url.pathname;
 
   const network = fetch(request).then((response) => {
