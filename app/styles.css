@@ -503,15 +503,14 @@ button { -webkit-tap-highlight-color: transparent; }
 
 .welcome p { margin-top: 0; margin-bottom: 12px; }
 
-.welcome__install {
-  padding: 12px 14px;
-  margin-bottom: 14px;
+.welcome__steps {
+  margin-top: 0;
+  margin-bottom: 16px;
+  padding: 12px 14px 12px 36px;
   border-radius: 12px;
   background: #e8ecf8;
 }
-.welcome__install p { margin-bottom: 6px; font-weight: 600; }
-.welcome__install ol { margin: 0; padding-left: 22px; }
-.welcome__install li + li { margin-top: 4px; }
+.welcome__steps li + li { margin-top: 4px; }
 
 .share-glyph svg {
   width: 18px;
@@ -588,6 +587,12 @@ button { -webkit-tap-highlight-color: transparent; }
   margin-right: -8px;
 }
 .viewer__date { margin: 0; color: var(--muted); font-size: 15px; }
+.viewer__tools { display: flex; gap: 4px; }
+
+/* Lautsprecher: mit Wellen, solange Musik läuft, sonst durchgestrichen */
+.music-btn .music-btn__on { display: none; }
+.music-btn.is-playing .music-btn__on { display: block; }
+.music-btn.is-playing .music-btn__off { display: none; }
 
 .viewer__media {
   flex: 1;
@@ -606,6 +611,8 @@ button { -webkit-tap-highlight-color: transparent; }
   background: #000;
   box-shadow: 0 0 70px rgba(255, 190, 100, 0.25);
 }
+/* Bis ein geheimes Bild entschlüsselt ist, hat es noch keine Adresse. */
+.viewer__media img:not([src]) { visibility: hidden; }
 .viewer__error {
   max-width: 32ch;
   color: var(--muted);
@@ -628,6 +635,11 @@ button { -webkit-tap-highlight-color: transparent; }
   max-width: 60ch;
   color: #dcd7cc;
   white-space: pre-line;
+}
+.viewer__caption .viewer__credit {
+  margin-top: 6px;
+  color: var(--muted);
+  font-size: 13px;
 }
 
 @keyframes fade-in {

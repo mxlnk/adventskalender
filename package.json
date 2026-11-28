@@ -15,7 +15,8 @@
     "push:setup": "node scripts/push-admin.mjs setup",
     "push:add": "node scripts/push-admin.mjs add",
     "push:sync": "node scripts/push-admin.mjs sync",
-    "push:test": "node scripts/push-admin.mjs test"
+    "push:test": "node scripts/push-admin.mjs test",
+    "inhalte": "node scripts/build-inhalte.mjs"
   },
   "dependencies": {
     "web-push": "^3.6.7"

@@ -67,7 +67,8 @@ function normalizeDoor(entry, index, base) {
   }
   const label = `Tag ${day}`;
   const src = resolveUrl(entry.src, base, `${label}: "src"`, true);
-  const type = entry.type ?? guessType(src);
+  const mime = optionalString(entry.mime, `${label}: "mime"`);
+  const type = entry.type ?? guessType(src, mime);
   if (type !== 'image' && type !== 'video') {
     throw new ConfigError(`${label}: "type" muss "image" oder "video" sein.`);
   }
@@ -75,13 +76,19 @@ function normalizeDoor(entry, index, base) {
     day,
     type,
     src,
+    mime,
     thumb: resolveUrl(entry.thumb, base, `${label}: "thumb"`, false),
     title: optionalString(entry.title, `${label}: "title"`),
     text: optionalString(entry.text, `${label}: "text"`),
+    // Hintergrundmusik zu einem Bild
+    audio: resolveUrl(entry.audio, base, `${label}: "audio"`, false),
+    audioMime: optionalString(entry.audioMime, `${label}: "audioMime"`),
+    audioCredit: optionalString(entry.audioCredit, `${label}: "audioCredit"`),
   };
 }
 
-function guessType(src) {
+function guessType(src, mime) {
+  if (mime) return mime.startsWith('video/') ? 'video' : 'image';
   return VIDEO_EXTENSIONS.test(new URL(src).pathname) ? 'video' : 'image';
 }
 

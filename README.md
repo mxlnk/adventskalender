@@ -34,10 +34,32 @@ Die Kalender-Datei ist eine JSON-Datei. Ein vollständiges Beispiel mit 24 Türc
 | `doors[].type` | nein | `image` oder `video`. Ohne Angabe entscheidet die Dateiendung (`.mp4`, `.mov`, `.m4v`, `.webm` sind Videos). |
 | `doors[].thumb` | nein | Kleines Vorschaubild für das geöffnete Fenster und das Standbild vor einem Video. Ohne Angabe zeigt das Fenster das Bild selbst. Videos zeigen ohne `thumb` nur ein Abspiel-Symbol. |
 | `doors[].title`, `doors[].text` | nein | Überschrift und Text unter dem Bild. |
+| `doors[].audio` | nein | Musik zum Bild (MP3 oder M4A). Sie startet, sobald das Türchen aufgeht, läuft in Schleife und lässt sich im Bild pausieren. |
+| `doors[].audioCredit` | nein | Hinweis auf die Musik, erscheint klein unter dem Bild. |
 
 Adressen dürfen relativ sein (`bilder/01.jpg`). Sie gelten dann relativ zur Adresse der Kalender-Datei oder, bei einer verschickten Datei, relativ zu `updateUrl`.
 
 Ein Türchen geht am jeweiligen Dezembertag um Mitternacht Ortszeit des Telefons auf. Wer die Kalender-Datei öffnet, sieht alle Adressen. Echte Geheimhaltung ist ohne eigenen Server nicht möglich.
+
+## Geheimer Kalender (verschlüsselt auf GitHub Pages)
+
+Für Inhalte, die nicht öffentlich sein sollen, braucht es keinen eigenen Speicher. Bilder, Musik und Kalender-Datei liegen verschlüsselt in `app/k/<ID>/` und damit öffentlich, aber unlesbar, im Repository und auf GitHub Pages. Entschlüsseln kann sie nur, wer den geheimen Link kennt:
+
+```
+https://mxlnk.github.io/adventskalender/#c=<ID>&k=<Schlüssel>
+```
+
+Der Teil hinter `#` geht nie an einen Server. Der Schlüssel steht weder im Repository noch in den Logs.
+
+1. Lege die Quellen in `inhalte/` ab. Der Ordner ist in `.gitignore` und bleibt auf diesem Rechner:
+   - `inhalte/kalender.json`: Kalender-Datei wie oben, aber mit lokalen Pfaden, z. B. `"src": "bilder/06-nikolaus.jpeg"`, `"audio": "musik/jingle-bells.mp3"`
+   - `inhalte/bilder/`, `inhalte/musik/`: die Medien
+2. `npm run inhalte` verschlüsselt alles nach `app/k/<ID>/`, erzeugt kleine Vorschaubilder und gibt den geheimen Link aus. Beim ersten Lauf entsteht `inhalte/geheimnis.json` mit ID und Schlüssel. **Diese Datei gut aufheben:** Ohne sie lässt sich der Kalender nicht mehr ändern, ohne allen einen neuen Link zu schicken.
+3. Committen und pushen. Nach dem Deployment holt sich die App die neuen Inhalte von selbst. Eine `version` ist nicht nötig, die App erkennt Änderungen am Inhalt.
+
+Wer die Dateien in `app/k/` ansieht, erfährt nur, wie viele Dateien es gibt und wie groß sie sind.
+
+**Am iPhone:** Den Link per WhatsApp schicken. Er öffnet sich in Safari, und die App zeigt die Schritte zum Home-Bildschirm. Ob iOS den Link in die installierte App mitnimmt, ist nicht sicher. Deshalb gibt es dort *Link kopieren*. In der installierten App fügt *Link einfügen* ihn wieder ein.
 
 ## Medien und Datei auf S3 ablegen
 

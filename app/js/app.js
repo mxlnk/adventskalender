@@ -2,6 +2,9 @@ import { parseConfig, isNewer, compareVersions, configHash, ConfigError } from '
 import {
   DAYS, calendarYear, isUnlocked, sleepsUntil, latestDay, windowOrder, parsePreviewDate,
 } from './calendar.js';
+import { importKey, decryptBytes } from './crypto.js';
+import { parseSecretLink, shareLink } from './link.js';
+import * as media from './media.js';
 import * as store from './storage.js';
 import * as push from './push.js';
 
@@ -9,52 +12,60 @@ const env = window.APP_ENV ?? {};
 const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 const UPDATE_INTERVAL = 30 * 60 * 1000;
 const MAX_CONFIG_BYTES = 1024 * 1024;
+const APP_BASE = new URL('./', location.href).href;
+const INSTALL_HINT_KEY = 'ak.install-hint-dismissed';
 
 const $ = (selector) => document.querySelector(selector);
 
 const state = {
   record: store.loadConfigRecord(), // { config, hash, loadedAt, checkedAt }
-  source: store.loadSource(),
+  source: store.loadSource(), // { kind, url | name, key?, at }
   previewDate: null,
   opened: new Set(),
   houseYear: null,
   checking: null,
   installPrompt: null,
+  viewerDay: null,
 };
 
 const config = () => state.record?.config ?? null;
 const now = () => state.previewDate ?? new Date();
 const year = () => calendarYear(config(), now());
+const iosBrowser = () => push.isIOS() && !push.isStandalone();
 
 // ---------------------------------------------------------------- Start
-
-init();
+// init() läuft am Dateiende, wenn alle Konstanten des Moduls existieren.
 
 function init() {
   const params = new URLSearchParams(location.search);
   applyPreviewParam(params);
   state.opened = store.loadOpened(year(), Boolean(state.previewDate));
+  media.setKey(state.source?.key ?? null);
 
   buildHouse();
   render();
   bindEvents();
   registerServiceWorker();
 
-  const deepLink = params.get('config');
+  const secret = parseSecretLink(location.href, location.href);
+  const configParam = params.get('config');
   const focusDay = Number(params.get('tuerchen')) || null;
   cleanUrl(params);
 
-  if (deepLink && deepLink !== store.loadDeepLink()) {
-    // Erst nach Erfolg merken: Scheitert das Laden (etwa wegen CORS), soll
-    // derselbe Link nach der Korrektur wieder greifen.
-    loadFromUrl(new URL(deepLink, location.href).href).then((ok) => {
-      if (ok) store.saveDeepLink(deepLink);
-    });
+  if (secret) {
+    openDeepLink(location.hash, secret);
+  } else if (configParam) {
+    openDeepLink(configParam, { url: new URL(configParam, location.href).href, key: null });
   } else {
     checkForUpdates({ silent: true });
   }
   if (focusDay) highlightWindow(focusDay);
 
+  // Ein neuer geheimer Link in der Adresszeile ändert nur den #-Teil, ohne neu zu laden.
+  window.addEventListener('hashchange', () => {
+    const link = parseSecretLink(location.href, location.href);
+    if (link) openDeepLink(location.hash, link);
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
     render();
@@ -63,6 +74,18 @@ function init() {
   // Rendert neu, falls die App über Mitternacht offen bleibt.
   setInterval(render, 60 * 1000);
   setInterval(() => checkForUpdates({ silent: true }), UPDATE_INTERVAL);
+}
+
+function openDeepLink(marker, target) {
+  if (marker === store.loadDeepLink()) {
+    checkForUpdates({ silent: true });
+    return;
+  }
+  // Erst nach Erfolg merken: Scheitert das Laden (etwa wegen CORS), soll
+  // derselbe Link nach der Korrektur wieder greifen.
+  loadFromUrl(target.url, target.key).then((ok) => {
+    if (ok) store.saveDeepLink(marker);
+  });
 }
 
 function applyPreviewParam(params) {
@@ -75,16 +98,18 @@ function applyPreviewParam(params) {
 }
 
 function cleanUrl(params) {
-  // Auf dem iPhone bleibt ?config= in Safari stehen: Falls iOS beim Hinzufügen
-  // zum Home-Bildschirm die aktuelle Adresse übernimmt, lädt die installierte
-  // App den Kalender dann von selbst.
+  // In Safari auf dem iPhone bleibt der Kalender-Link in der Adresse stehen:
+  // Falls iOS beim Hinzufügen zum Home-Bildschirm die aktuelle Adresse
+  // übernimmt, lädt die installierte App den Kalender dann von selbst.
+  const keepLink = iosBrowser();
   const keep = new URLSearchParams();
-  if (params.has('config') && push.isIOS() && !push.isStandalone()) {
-    keep.set('config', params.get('config'));
-  }
+  if (keepLink && params.has('config')) keep.set('config', params.get('config'));
   const query = keep.toString();
-  const target = location.pathname + (query ? `?${query}` : '');
-  if (target !== location.pathname + location.search) history.replaceState(null, '', target);
+  const hash = keepLink && parseSecretLink(location.href, location.href) ? location.hash : '';
+  const target = location.pathname + (query ? `?${query}` : '') + hash;
+  if (target !== location.pathname + location.search + location.hash) {
+    history.replaceState(null, '', target);
+  }
 }
 
 function registerServiceWorker() {
@@ -140,8 +165,7 @@ function render() {
   $('#title').textContent = title;
   document.title = title;
   $('#subtitle').textContent = subtitleText(cfg, today, latest);
-  $('#welcome').hidden = Boolean(cfg);
-  $('#welcome-install').hidden = !(push.isIOS() && !push.isStandalone());
+  renderWelcome(cfg);
 
   const banner = $('#preview-banner');
   banner.hidden = !state.previewDate;
@@ -149,6 +173,7 @@ function render() {
     $('#preview-text').textContent = `Vorschau für den ${formatDay(state.previewDate)}. Geöffnete Türchen werden nicht gespeichert.`;
   }
   updateBadge(cfg, latest);
+  prefetchToday(cfg, latest);
 }
 
 function renderWindow(button, cfg, today, latest) {
@@ -184,15 +209,35 @@ function renderRoom(button, door) {
     img.className = 'win__photo';
     img.alt = '';
     img.decoding = 'async';
-    img.loading = 'lazy';
-    img.src = preview;
     img.addEventListener('error', () => img.remove(), { once: true });
+    assignMedia(img, 'src', preview, door.thumb ? 'image/jpeg' : door.mime, () => img.remove());
     room.append(img);
   }
   if (door.type === 'video') {
     room.insertAdjacentHTML('beforeend',
       '<span class="win__play" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg></span>');
   }
+}
+
+/** Setzt eine Medien-Adresse, bei geheimen Kalendern nach dem Entschlüsseln. */
+function assignMedia(element, property, src, mime, onError) {
+  const ready = media.peek(src);
+  if (ready) {
+    element[property] = ready;
+    return;
+  }
+  media.resolve(src, mime).then((url) => { element[property] = url; }, onError);
+}
+
+// Das heutige Türchen schon im Hintergrund entschlüsseln, damit Bild und Musik
+// beim Tippen sofort da sind.
+function prefetchToday(cfg, latest) {
+  const door = cfg?.doors[latest];
+  if (!door || state.opened.has(latest)) return;
+  media.prefetch([
+    { src: door.src, mime: door.mime },
+    { src: door.audio, mime: door.audioMime },
+  ]);
 }
 
 function subtitleText(cfg, today, latest) {
@@ -225,6 +270,94 @@ function highlightWindow(day) {
   button.focus({ preventScroll: true });
 }
 
+// ---------------------------------------------------------------- Willkommen und Installation
+
+const SHARE_GLYPH = '<span class="share-glyph" aria-label="Teilen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg></span>';
+
+function renderWelcome(cfg) {
+  const welcome = $('#welcome');
+  let mode = null;
+  if (!cfg) mode = 'empty';
+  else if (iosBrowser() && !sessionStorage.getItem(INSTALL_HINT_KEY)) mode = 'install';
+  welcome.hidden = !mode;
+  if (!mode || welcome.dataset.mode === mode) return;
+  welcome.dataset.mode = mode;
+
+  const steps = $('#welcome-steps');
+  const actions = [];
+  if (mode === 'empty') {
+    $('#welcome-title').textContent = 'Hier fehlt noch der Inhalt';
+    $('#welcome-text').textContent = 'Kopiere den Link zum Kalender, den du bekommen hast, und füge ihn hier ein. Oder öffne die Kalender-Datei.';
+    steps.innerHTML = iosBrowser()
+      ? `<li>Am iPhone gehört der Kalender zuerst auf den Home-Bildschirm: Tippe in Safari auf ${SHARE_GLYPH} Teilen.</li>
+         <li>Wähle „Zum Home-Bildschirm“.</li>
+         <li>Öffne den Kalender über das neue Symbol und füge dort den Link ein.</li>`
+      : '';
+    actions.push(actionButton('Link einfügen', 'paste-link', true), actionButton('Datei öffnen', 'open-file'));
+  } else {
+    const link = shareLink(state.source, APP_BASE);
+    $('#welcome-title').textContent = 'Auf den Home-Bildschirm legen';
+    $('#welcome-text').textContent = 'Dann öffnet sich der Kalender wie eine App und kann dich jeden Morgen an das neue Türchen erinnern.';
+    steps.innerHTML = `
+      ${link ? '<li>Tippe unten auf „Link kopieren“.</li>' : ''}
+      <li>Tippe in Safari auf ${SHARE_GLYPH} Teilen und dann auf „Zum Home-Bildschirm“.</li>
+      <li>Öffne den Kalender über das neue Symbol.${link ? ' Ist er leer, tippe dort auf „Link einfügen“.' : ''}</li>`;
+    if (link) actions.push(actionButton('Link kopieren', 'copy-link', true));
+    actions.push(actionButton('Später', 'dismiss-install'));
+  }
+  steps.hidden = !steps.innerHTML.trim();
+  $('#welcome-actions').replaceChildren(...actions);
+}
+
+function showWelcome() {
+  const welcome = $('#welcome');
+  welcome.hidden = false;
+  welcome.scrollIntoView({ block: 'end', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
+}
+
+/** Versteht geheime Links, App-Links mit ?config= und direkte Adressen. */
+function resolveInput(text) {
+  const value = String(text ?? '').trim();
+  if (!value) return null;
+  const secret = parseSecretLink(value, APP_BASE);
+  if (secret) return secret;
+  try {
+    const url = new URL(value);
+    if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+    const inner = url.searchParams.get('config');
+    return { url: inner ? new URL(inner, url).href : url.href, key: null };
+  } catch {
+    return null;
+  }
+}
+
+async function pasteLink() {
+  let text = '';
+  try {
+    text = await navigator.clipboard.readText();
+  } catch {
+    // Kein Zugriff auf die Zwischenablage: Dann von Hand einfügen.
+  }
+  const target = resolveInput(text);
+  if (!target) {
+    openSettings({ showUrlForm: true });
+    toast('In der Zwischenablage ist kein Kalender-Link. Füge ihn hier ins Feld ein.', { long: true });
+    return;
+  }
+  await loadFromUrl(target.url, target.key);
+}
+
+async function copyLink() {
+  const link = shareLink(state.source, APP_BASE);
+  if (!link) return;
+  try {
+    await navigator.clipboard.writeText(link);
+    toast('Der Link ist kopiert.');
+  } catch {
+    window.prompt('Link zum Kopieren:', link);
+  }
+}
+
 // ---------------------------------------------------------------- Türchen öffnen
 
 async function onWindowTap(button) {
@@ -247,13 +380,16 @@ async function onWindowTap(button) {
     toast(`Türchen ${day} ist noch leer. Schau später noch einmal vorbei.`);
     return;
   }
+  // Musik muss noch innerhalb des Tipps starten, sonst blockiert iOS sie.
+  state.viewerDay = day;
+  startMusic(door);
   if (!state.opened.has(day)) {
     state.opened.add(day);
     store.saveOpened(year(), Boolean(state.previewDate), state.opened);
     render();
     if (!reducedMotion.matches) await wait(950);
   }
-  openViewer(door);
+  if (state.viewerDay === day) openViewer(door);
 }
 
 function nudge(button) {
@@ -264,25 +400,26 @@ function nudge(button) {
 
 function openViewer(door) {
   const viewer = $('#viewer');
-  const media = $('#viewer-media');
-  media.replaceChildren();
+  const container = $('#viewer-media');
+  container.replaceChildren();
+  const fail = () => showMediaError(container, door.type === 'video' ? 'Das Video' : 'Das Bild');
 
   if (door.type === 'video') {
     const video = document.createElement('video');
     video.controls = true;
     video.playsInline = true;
     video.preload = 'metadata';
-    if (door.thumb) video.poster = door.thumb;
-    video.src = door.src;
-    video.addEventListener('error', () => showMediaError(media, 'Das Video'), { once: true });
-    media.append(video);
+    video.addEventListener('error', fail, { once: true });
+    if (door.thumb) assignMedia(video, 'poster', door.thumb, 'image/jpeg', () => {});
+    assignMedia(video, 'src', door.src, door.mime, fail);
+    container.append(video);
   } else {
     const img = document.createElement('img');
     img.alt = door.title ?? `Bild hinter Türchen ${door.day}`;
     img.decoding = 'async';
-    img.src = door.src;
-    img.addEventListener('error', () => showMediaError(media, 'Das Bild'), { once: true });
-    media.append(img);
+    img.addEventListener('error', fail, { once: true });
+    assignMedia(img, 'src', door.src, door.mime, fail);
+    container.append(img);
   }
 
   $('#viewer-date').textContent = formatDay(new Date(year(), 11, door.day));
@@ -290,6 +427,10 @@ function openViewer(door) {
   const text = $('#viewer-text');
   text.textContent = door.text ?? '';
   text.hidden = !door.text;
+  const credit = $('#viewer-credit');
+  credit.textContent = door.audio && door.audioCredit ? `Musik: ${door.audioCredit}` : '';
+  credit.hidden = !credit.textContent;
+  updateMusicButton();
   viewer.showModal();
 }
 
@@ -300,9 +441,87 @@ function showMediaError(container, what) {
   container.replaceChildren(message);
 }
 
-function closeViewer() {
-  const viewer = $('#viewer');
-  viewer.close();
+// ---------------------------------------------------------------- Musik
+
+let silentUrl = null;
+
+function startMusic(door) {
+  const audio = $('#viewer-audio');
+  audio.pause();
+  if (!door.audio || door.type === 'video') {
+    audio.removeAttribute('src');
+    audio.dataset.day = '';
+    return;
+  }
+  audio.dataset.day = String(door.day);
+  audio.loop = true;
+  const ready = media.peek(door.audio);
+  if (ready) {
+    audio.src = ready;
+  } else {
+    // iOS erlaubt das spätere Abspielen nur einem Element, das schon einmal
+    // innerhalb eines Tipps gestartet wurde. Bis die Musik entschlüsselt ist,
+    // läuft deshalb Stille.
+    audio.src = silence();
+    media.resolve(door.audio, door.audioMime).then((url) => {
+      if (audio.dataset.day !== String(door.day)) return;
+      audio.src = url;
+      audio.play().catch(() => {}).finally(updateMusicButton);
+    }, () => {
+      if (audio.dataset.day === String(door.day)) stopMusic();
+    });
+  }
+  audio.play().catch(() => {}).finally(updateMusicButton);
+}
+
+function stopMusic() {
+  const audio = $('#viewer-audio');
+  audio.pause();
+  audio.dataset.day = '';
+  audio.removeAttribute('src');
+  audio.load();
+  updateMusicButton();
+}
+
+function toggleMusic() {
+  const audio = $('#viewer-audio');
+  if (!audio.dataset.day) return;
+  if (audio.paused) audio.play().catch(() => {});
+  else audio.pause();
+}
+
+function updateMusicButton() {
+  const audio = $('#viewer-audio');
+  const button = $('#music-toggle');
+  button.hidden = !audio.dataset.day;
+  const playing = !audio.paused;
+  button.classList.toggle('is-playing', playing);
+  button.setAttribute('aria-label', playing ? 'Musik pausieren' : 'Musik abspielen');
+}
+
+/** Eine kurze, stille WAV-Datei. */
+function silence() {
+  if (silentUrl) return silentUrl;
+  const samples = 800;
+  const buffer = new ArrayBuffer(44 + samples);
+  const view = new DataView(buffer);
+  const text = (offset, value) => [...value].forEach((char, i) => view.setUint8(offset + i, char.charCodeAt(0)));
+  text(0, 'RIFF');
+  view.setUint32(4, 36 + samples, true);
+  text(8, 'WAVE');
+  text(12, 'fmt ');
+  view.setUint32(16, 16, true);
+  view.setUint16(20, 1, true); // PCM
+  view.setUint16(22, 1, true); // mono
+  view.setUint32(24, 8000, true);
+  view.setUint32(28, 8000, true);
+  view.setUint16(32, 1, true);
+  view.setUint16(34, 8, true);
+  text(36, 'data');
+  view.setUint32(40, samples, true);
+  new Uint8Array(buffer, 44).fill(128);
+  silentUrl = URL.createObjectURL(new Blob([buffer], { type: 'audio/wav' }));
+  return silentUrl;
 }
 
 // ---------------------------------------------------------------- Kalender laden
@@ -314,13 +533,14 @@ function applyConfig(cfg, source) {
   if (source) {
     state.source = { ...source, at };
     store.saveSource(state.source);
+    media.setKey(state.source.key ?? null);
   }
   navigator.storage?.persist?.().catch(() => {});
   render();
   renderSettings();
 }
 
-async function fetchConfig(url) {
+async function fetchConfig(url, key) {
   let response;
   try {
     response = await fetch(url, { cache: 'no-store' });
@@ -329,15 +549,22 @@ async function fetchConfig(url) {
       ? 'Keine Internetverbindung.'
       : 'Die Adresse ist nicht erreichbar. Entweder stimmt sie nicht, oder der Speicher erlaubt keine Zugriffe von dieser App (CORS).');
   }
+  if (response.status === 404 && key) throw new Error('Diesen Kalender gibt es unter dem Link nicht.');
   if (!response.ok) throw new Error(`Die Adresse antwortet mit Fehler ${response.status}.`);
-  const text = await response.text();
+  let text;
+  if (key) {
+    const plain = await decryptBytes(await importKey(key), await response.arrayBuffer());
+    text = new TextDecoder().decode(plain);
+  } else {
+    text = await response.text();
+  }
   return parseConfig(text, response.url || url);
 }
 
-async function loadFromUrl(url) {
+async function loadFromUrl(url, key = null) {
   try {
-    const cfg = await fetchConfig(url);
-    applyConfig(cfg, { kind: 'url', url });
+    const cfg = await fetchConfig(url, key);
+    applyConfig(cfg, { kind: 'url', url, key });
     toast(cfg.title ? `„${cfg.title}“ ist geladen.` : 'Der Kalender ist geladen.');
     return true;
   } catch (error) {
@@ -380,10 +607,11 @@ async function checkForUpdates({ silent }) {
   }
   if (state.checking) return state.checking;
   if (!silent) setChecking(true);
+  const key = state.source?.kind === 'url' ? state.source.key ?? null : null;
 
   state.checking = (async () => {
     try {
-      const remote = await fetchConfig(url);
+      const remote = await fetchConfig(url, key);
       if (isNewer(remote, config())) {
         applyConfig(remote, null);
         toast('Neue Inhalte sind da.');
@@ -419,7 +647,7 @@ function openSettings({ showUrlForm = false } = {}) {
   if (!dialog.open) dialog.showModal();
   if (showUrlForm) {
     const input = $('#url-input');
-    input.value = state.source?.kind === 'url' ? state.source.url : '';
+    input.value = state.source?.kind === 'url' && !state.source.key ? state.source.url : '';
     input.focus();
   }
 }
@@ -430,8 +658,11 @@ function renderSettings() {
   if (!cfg) {
     facts.push(['Inhalt', 'Noch keiner geladen']);
   } else {
-    if (state.source?.kind === 'url') facts.push(['Quelle', shortUrl(state.source.url)]);
-    else if (state.source?.kind === 'file') facts.push(['Quelle', `Datei „${state.source.name}“`]);
+    if (state.source?.kind === 'url') {
+      facts.push(['Quelle', state.source.key ? 'Geheimer Link' : shortUrl(state.source.url)]);
+    } else if (state.source?.kind === 'file') {
+      facts.push(['Quelle', `Datei „${state.source.name}“`]);
+    }
     if (cfg.version != null) facts.push(['Version', String(cfg.version)]);
     facts.push(['Türchen mit Inhalt', `${Object.keys(cfg.doors).length} von ${DAYS}`]);
     const url = updateUrl();
@@ -446,6 +677,7 @@ function renderSettings() {
     return [dt, dd];
   }));
   $('#check-updates').hidden = !updateUrl();
+  $('#copy-link').hidden = !shareLink(state.source, APP_BASE);
   $('#install-section').hidden = !state.installPrompt;
   $('#build-info').textContent = `App-Stand ${String(env.build ?? 'dev').slice(0, 7)}`;
   renderPush();
@@ -545,10 +777,17 @@ function bindEvents() {
     const actions = {
       'open-file': () => $('#file-input').click(),
       'enter-url': () => openSettings({ showUrlForm: true }),
+      'paste-link': pasteLink,
+      'copy-link': copyLink,
+      'dismiss-install': () => {
+        sessionStorage.setItem(INSTALL_HINT_KEY, '1');
+        render();
+      },
       'cancel-url': () => { $('#url-form').hidden = true; },
       'check-updates': () => checkForUpdates({ silent: false }),
       'close-settings': () => $('#settings').close(),
-      'close-viewer': closeViewer,
+      'close-viewer': () => $('#viewer').close(),
+      'toggle-music': toggleMusic,
       'enable-push': enablePush,
       'share-code': shareCode,
       'copy-code': copyCode,
@@ -568,17 +807,14 @@ function bindEvents() {
 
   $('#url-form').addEventListener('submit', async (event) => {
     event.preventDefault();
-    const raw = $('#url-input').value.trim();
-    let url;
-    try {
-      url = new URL(raw).href;
-    } catch {
+    const target = resolveInput($('#url-input').value);
+    if (!target) {
       toast('Das ist keine vollständige Adresse. Sie beginnt mit https://.');
       return;
     }
     const submit = event.submitter;
     if (submit) submit.disabled = true;
-    const ok = await loadFromUrl(url);
+    const ok = await loadFromUrl(target.url, target.key);
     if (submit) submit.disabled = false;
     if (ok) $('#url-form').hidden = true;
   });
@@ -588,8 +824,10 @@ function bindEvents() {
     if (event.target === event.currentTarget) event.currentTarget.close();
   });
 
-  // Video anhalten und Download abbrechen, sobald der Viewer zugeht.
+  // Musik und Video anhalten, sobald der Viewer zugeht.
   $('#viewer').addEventListener('close', () => {
+    state.viewerDay = null;
+    stopMusic();
     const video = $('#viewer-media video');
     if (video) {
       video.pause();
@@ -600,17 +838,15 @@ function bindEvents() {
     render();
   });
 
+  const audio = $('#viewer-audio');
+  audio.addEventListener('play', updateMusicButton);
+  audio.addEventListener('pause', updateMusicButton);
+
   window.addEventListener('beforeinstallprompt', (event) => {
     event.preventDefault();
     state.installPrompt = event;
     $('#install-section').hidden = false;
   });
-}
-
-function showWelcome() {
-  const welcome = $('#welcome');
-  welcome.hidden = false;
-  welcome.scrollIntoView({ block: 'end', behavior: reducedMotion.matches ? 'auto' : 'smooth' });
 }
 
 async function install() {
@@ -673,3 +909,5 @@ function shortUrl(url) {
     return url;
   }
 }
+
+init();

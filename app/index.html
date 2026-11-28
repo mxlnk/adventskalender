@@ -55,20 +55,10 @@
 
     <div class="snowbank">
       <section class="welcome" id="welcome" hidden aria-labelledby="welcome-title">
-        <h2 id="welcome-title">Hier fehlt noch der Inhalt</h2>
-        <div class="welcome__install" id="welcome-install" hidden>
-          <p>Am iPhone gehört der Kalender auf den Home-Bildschirm:</p>
-          <ol>
-            <li>Tippe in Safari auf <span class="share-glyph" aria-label="Teilen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg></span> Teilen.</li>
-            <li>Wähle „Zum Home-Bildschirm“.</li>
-            <li>Öffne den Kalender über das neue Symbol und lade dort den Inhalt.</li>
-          </ol>
-        </div>
-        <p id="welcome-text">Lade die Kalender-Datei, die du bekommen hast, oder gib die Adresse des Kalenders ein.</p>
-        <div class="actions">
-          <button type="button" class="btn btn--primary" data-action="open-file">Datei öffnen</button>
-          <button type="button" class="btn" data-action="enter-url">Adresse eingeben</button>
-        </div>
+        <h2 id="welcome-title"></h2>
+        <p id="welcome-text"></p>
+        <ol class="welcome__steps" id="welcome-steps" hidden></ol>
+        <div class="actions" id="welcome-actions"></div>
       </section>
     </div>
   </div>
@@ -76,15 +66,23 @@
   <dialog class="viewer" id="viewer" aria-labelledby="viewer-title">
     <div class="viewer__bar">
       <p class="viewer__date" id="viewer-date"></p>
-      <button type="button" class="icon-btn" data-action="close-viewer" aria-label="Schließen">
-        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
-      </button>
+      <div class="viewer__tools">
+        <button type="button" class="icon-btn music-btn" id="music-toggle" data-action="toggle-music" aria-label="Musik pausieren" hidden>
+          <svg class="music-btn__on" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11"/></svg>
+          <svg class="music-btn__off" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z"/><path d="M16 10l4 4M20 10l-4 4"/></svg>
+        </button>
+        <button type="button" class="icon-btn" data-action="close-viewer" aria-label="Schließen">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
     </div>
     <div class="viewer__media" id="viewer-media"></div>
     <div class="viewer__caption">
       <h2 id="viewer-title"></h2>
       <p id="viewer-text"></p>
+      <p class="viewer__credit" id="viewer-credit" hidden></p>
     </div>
+    <audio id="viewer-audio" preload="auto" loop></audio>
   </dialog>
 
   <dialog class="sheet" id="settings" aria-labelledby="settings-title">
@@ -102,10 +100,11 @@
         <button type="button" class="btn" data-action="open-file">Datei öffnen</button>
         <button type="button" class="btn" data-action="enter-url">Adresse eingeben</button>
         <button type="button" class="btn" data-action="check-updates" id="check-updates">Nach neuen Inhalten suchen</button>
+        <button type="button" class="btn" data-action="copy-link" id="copy-link" hidden>Link kopieren</button>
       </div>
       <form class="url-form" id="url-form" hidden>
-        <label for="url-input">Adresse der Kalender-Datei</label>
-        <input id="url-input" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…/kalender.json" required>
+        <label for="url-input">Link oder Adresse des Kalenders</label>
+        <input id="url-input" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…" required>
         <div class="actions">
           <button type="submit" class="btn btn--primary">Kalender laden</button>
           <button type="button" class="btn btn--quiet" data-action="cancel-url">Abbrechen</button>
