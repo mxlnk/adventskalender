@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="de">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Adventskalender</title>
+  <meta name="description" content="24 Türchen bis Weihnachten.">
+  <meta name="theme-color" content="#141b38">
+  <meta name="color-scheme" content="dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Advent">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" crossorigin href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;600&family=Young+Serif&display=swap">
+  <link rel="stylesheet" href="styles.css">
+  <script src="env.js"></script>
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <div class="app">
+    <header class="sky">
+      <span class="moon" aria-hidden="true"></span>
+      <div class="sky__text">
+        <h1 class="title" id="title">Adventskalender</h1>
+        <p class="subtitle" id="subtitle"></p>
+      </div>
+      <button class="icon-btn sky__settings" id="open-settings" type="button" aria-label="Einstellungen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h10M18 7h2M4 17h4M12 17h8"/><circle cx="16" cy="7" r="2"/><circle cx="10" cy="17" r="2"/></svg>
+      </button>
+    </header>
+
+    <p class="preview-banner" id="preview-banner" hidden>
+      <span id="preview-text"></span>
+      <button type="button" class="link-btn" data-action="end-preview">Vorschau beenden</button>
+    </p>
+
+    <main class="house" id="house" aria-label="Kalenderhaus mit 24 Türchen">
+      <div class="gable">
+        <span class="gable__chimney" aria-hidden="true"></span>
+        <span class="gable__snow" aria-hidden="true"></span>
+        <span class="gable__roof" aria-hidden="true"></span>
+        <span class="gable__wall" aria-hidden="true"></span>
+        <div class="gable__slot" id="gable-slot"></div>
+      </div>
+      <div class="facade">
+        <div class="floors" id="floors"></div>
+        <div class="ground" id="ground"></div>
+      </div>
+    </main>
+
+    <div class="snowbank">
+      <section class="welcome" id="welcome" hidden aria-labelledby="welcome-title">
+        <h2 id="welcome-title">Hier fehlt noch der Inhalt</h2>
+        <div class="welcome__install" id="welcome-install" hidden>
+          <p>Am iPhone gehört der Kalender auf den Home-Bildschirm:</p>
+          <ol>
+            <li>Tippe in Safari auf <span class="share-glyph" aria-label="Teilen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3M8 7l4-4 4 4M6 11H5v10h14V11h-1"/></svg></span> Teilen.</li>
+            <li>Wähle „Zum Home-Bildschirm“.</li>
+            <li>Öffne den Kalender über das neue Symbol und lade dort den Inhalt.</li>
+          </ol>
+        </div>
+        <p id="welcome-text">Lade die Kalender-Datei, die du bekommen hast, oder gib die Adresse des Kalenders ein.</p>
+        <div class="actions">
+          <button type="button" class="btn btn--primary" data-action="open-file">Datei öffnen</button>
+          <button type="button" class="btn" data-action="enter-url">Adresse eingeben</button>
+        </div>
+      </section>
+    </div>
+  </div>
+
+  <dialog class="viewer" id="viewer" aria-labelledby="viewer-title">
+    <div class="viewer__bar">
+      <p class="viewer__date" id="viewer-date"></p>
+      <button type="button" class="icon-btn" data-action="close-viewer" aria-label="Schließen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="viewer__media" id="viewer-media"></div>
+    <div class="viewer__caption">
+      <h2 id="viewer-title"></h2>
+      <p id="viewer-text"></p>
+    </div>
+  </dialog>
+
+  <dialog class="sheet" id="settings" aria-labelledby="settings-title">
+    <div class="sheet__head">
+      <h2 id="settings-title">Einstellungen</h2>
+      <button type="button" class="icon-btn" data-action="close-settings" aria-label="Schließen">
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+
+    <section class="sheet__section" aria-labelledby="settings-calendar">
+      <h3 id="settings-calendar">Kalender</h3>
+      <dl class="facts" id="source-facts"></dl>
+      <div class="actions">
+        <button type="button" class="btn" data-action="open-file">Datei öffnen</button>
+        <button type="button" class="btn" data-action="enter-url">Adresse eingeben</button>
+        <button type="button" class="btn" data-action="check-updates" id="check-updates">Nach neuen Inhalten suchen</button>
+      </div>
+      <form class="url-form" id="url-form" hidden>
+        <label for="url-input">Adresse der Kalender-Datei</label>
+        <input id="url-input" type="url" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="https://…/kalender.json" required>
+        <div class="actions">
+          <button type="submit" class="btn btn--primary">Kalender laden</button>
+          <button type="button" class="btn btn--quiet" data-action="cancel-url">Abbrechen</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="sheet__section" aria-labelledby="settings-push">
+      <h3 id="settings-push">Erinnerung</h3>
+      <p id="push-text">Jeden Morgen eine Mitteilung, wenn ein neues Türchen aufgeht.</p>
+      <div class="actions" id="push-actions"></div>
+    </section>
+
+    <section class="sheet__section" id="install-section" hidden aria-labelledby="settings-install">
+      <h3 id="settings-install">App</h3>
+      <p>Installiert startet der Kalender wie eine App vom Home-Bildschirm.</p>
+      <div class="actions">
+        <button type="button" class="btn" data-action="install">App installieren</button>
+      </div>
+    </section>
+
+    <p class="sheet__foot" id="build-info"></p>
+  </dialog>
+
+  <input type="file" id="file-input" hidden accept="application/json,.json,text/plain,.txt">
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+</body>
+</html>

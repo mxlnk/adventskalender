@@ -1,0 +1,745 @@
+/* Ein schwedenrotes Giebelhaus in einer Winternacht. 23 Fenster mit
+   Fensterläden, die Haustür ist Türchen 24. Hinter geöffneten Läden brennt Licht. */
+
+:root {
+  --night: #141b38;
+  --night-2: #1f2a55;
+  --sheet: #1c2650;
+  --falu: #8e2f25;
+  --falu-dark: #742219;
+  --slate: #2d3248;
+  --slate-dark: #23273a;
+  --trim: #f2eee6;
+  --snow: #f7f8fc;
+  --snow-shade: #c8d2ea;
+  --fir: #2a5444;
+  --fir-dark: #1a3a2e;
+  --door: #4a667e;
+  --door-dark: #36495c;
+  --lamp: #ffc36a;
+  --lamp-deep: #ee8b39;
+  --muted: #b3bbdc;
+
+  --font-display: "Young Serif", Georgia, "Times New Roman", serif;
+  --font-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
+
+  --safe-top: env(safe-area-inset-top, 0px);
+  --safe-bottom: env(safe-area-inset-bottom, 0px);
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+
+html {
+  background: var(--night);
+  overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--night);
+  color: var(--trim);
+  font: 16px/1.5 var(--font-body);
+  -webkit-font-smoothing: antialiased;
+  touch-action: manipulation;
+}
+
+button, input { font: inherit; color: inherit; }
+button { -webkit-tap-highlight-color: transparent; }
+
+:focus-visible {
+  outline: 3px solid var(--lamp);
+  outline-offset: 3px;
+}
+
+[hidden] { display: none !important; }
+
+/* ------------------------------------------------------------ Szene */
+
+.app {
+  /* Ein Fenster ist so groß, dass das ganze Haus auf einen iPhone-Bildschirm
+     passt: Breite und Höhe begrenzen beide, das Kleinere gewinnt. */
+  --gap: 12px;
+  --pad: 14px;
+  --cell: min(
+    calc((100vw - 32px - 2 * var(--pad) - 3 * var(--gap)) / 4),
+    calc((100vh - var(--safe-top) - var(--safe-bottom) - 214px) / 8.42),
+    92px
+  );
+  --house: calc(4 * var(--cell) + 3 * var(--gap) + 2 * var(--pad));
+
+  display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  background:
+    radial-gradient(1.2px 1.2px at 9% 22%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 23% 9%, #fff 50%, transparent 51%),
+    radial-gradient(1.4px 1.4px at 38% 27%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 61% 6%, #fff 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 77% 19%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 92% 31%, #fff 50%, transparent 51%),
+    radial-gradient(1px 1px at 4% 46%, #fff 50%, transparent 51%),
+    radial-gradient(1.2px 1.2px at 96% 52%, #fff 50%, transparent 51%),
+    linear-gradient(to bottom, var(--night) 0%, var(--night-2) 75%);
+  background-size: 100% 420px, 100% 420px, 100% 420px, 100% 420px, 100% 420px,
+    100% 420px, 100% 420px, 100% 420px, 100% 100%;
+  background-repeat: no-repeat;
+}
+
+@supports (height: 100dvh) {
+  .app {
+    --cell: min(
+      calc((100vw - 32px - 2 * var(--pad) - 3 * var(--gap)) / 4),
+      calc((100dvh - var(--safe-top) - var(--safe-bottom) - 214px) / 8.42),
+      92px
+    );
+    min-height: 100dvh;
+  }
+}
+
+.sky {
+  display: grid;
+  grid-template-columns: 44px 1fr 44px;
+  align-items: start;
+  column-gap: 8px;
+  padding: calc(var(--safe-top) + 10px) 16px 6px;
+  position: relative;
+}
+
+.moon {
+  width: 30px;
+  height: 30px;
+  margin: 6px 0 0 6px;
+  border-radius: 50%;
+  box-shadow: inset 9px -4px 0 0 #f3e6c4;
+  filter: drop-shadow(0 0 10px rgba(243, 230, 196, 0.45));
+  transform: rotate(-20deg);
+}
+
+/* Titel zwischen Mond und Einstellungen, Untertitel über die volle Breite */
+.sky__text { display: contents; }
+
+.sky__settings { grid-column: 3; grid-row: 1; }
+
+.title {
+  grid-column: 2;
+  grid-row: 1;
+  align-self: center;
+  margin: 0;
+  font: 400 clamp(24px, 7.2vw, 32px)/1.15 var(--font-display);
+  letter-spacing: 0.005em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.subtitle {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  text-align: center;
+  color: var(--muted);
+  font-size: 15px;
+  line-height: 1.35;
+  text-wrap: balance;
+}
+
+.icon-btn {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--trim);
+  cursor: pointer;
+}
+.icon-btn svg {
+  width: 24px;
+  height: 24px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.icon-btn:active { background: rgba(242, 238, 230, 0.12); }
+
+.preview-banner {
+  margin: 4px 16px 8px;
+  padding: 8px 12px;
+  border-radius: 10px;
+  background: var(--lamp);
+  color: #2b1a04;
+  font-size: 14px;
+  line-height: 1.35;
+  text-align: center;
+}
+
+.link-btn {
+  padding: 0;
+  border: 0;
+  background: none;
+  font-weight: 600;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+/* ------------------------------------------------------------ Haus */
+
+.house {
+  position: relative;
+  width: var(--house);
+  margin: 6px auto 0;
+}
+
+.gable {
+  position: relative;
+  height: calc(var(--house) * 0.38);
+}
+
+.gable__snow,
+.gable__roof,
+.gable__wall {
+  position: absolute;
+  clip-path: polygon(50% 0, 100% 100%, 0 100%);
+}
+
+/* Drei gleichschenklige Dreiecke übereinander: Schnee, Dach, Giebelwand. */
+.gable__snow {
+  inset: -3px -18px 0;
+  background: var(--snow);
+}
+
+.gable__roof {
+  inset: 7px -14px 0;
+  background:
+    repeating-linear-gradient(to bottom, var(--slate) 0 7px, var(--slate-dark) 7px 8px);
+}
+
+.gable__wall {
+  inset: 24px 0 0;
+  background:
+    linear-gradient(to right, rgba(0, 0, 0, 0.12), transparent 35%, transparent 70%, rgba(0, 0, 0, 0.18)),
+    repeating-linear-gradient(to bottom, var(--falu) 0 13px, var(--falu-dark) 13px 14px);
+}
+
+.gable__chimney {
+  position: absolute;
+  right: 21%;
+  top: 4%;
+  width: 9%;
+  height: 34%;
+  border-top: 7px solid var(--snow);
+  border-radius: 4px 4px 0 0;
+  background: var(--slate-dark);
+}
+
+.gable__slot {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  transform: translateX(-50%);
+}
+
+.facade {
+  position: relative;
+  padding: var(--pad) var(--pad) 0;
+  background:
+    linear-gradient(to right, rgba(0, 0, 0, 0.12), transparent 35%, transparent 70%, rgba(0, 0, 0, 0.18)),
+    repeating-linear-gradient(to bottom, var(--falu) 0 13px, var(--falu-dark) 13px 14px);
+  /* Weiße Eckbretter wie an schwedischen Holzhäusern */
+  box-shadow: inset 6px 0 0 var(--trim), inset -6px 0 0 var(--trim);
+}
+
+/* Steinsockel */
+.facade::after {
+  content: "";
+  display: block;
+  height: 10px;
+  margin: 0 calc(-1 * var(--pad));
+  background: #555a6c;
+}
+
+.floors,
+.ground {
+  display: grid;
+  grid-template-columns: repeat(4, var(--cell));
+  gap: var(--gap);
+}
+
+.ground {
+  margin-top: var(--gap);
+  align-items: start;
+}
+
+/* ------------------------------------------------------------ Fenster */
+
+.win {
+  --frame: max(3px, calc(var(--cell) * 0.055));
+  --slat-gap: var(--fir-dark);
+  position: relative;
+  display: block;
+  width: var(--cell);
+  height: calc(var(--cell) * 1.08);
+  padding: 0;
+  border: var(--frame) solid var(--trim);
+  border-radius: 3px;
+  background: #0d1330;
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25);
+  cursor: pointer;
+}
+
+/* Verschneites Fensterbrett */
+.win::after {
+  content: "";
+  position: absolute;
+  left: calc(-1 * var(--frame) - 5px);
+  right: calc(-1 * var(--frame) - 5px);
+  bottom: calc(-1 * var(--frame) - 6px);
+  height: 7px;
+  z-index: 2;
+  border-radius: 5px 5px 2px 2px;
+  background: var(--snow);
+  box-shadow: inset 0 -2px 0 var(--snow-shade);
+}
+
+.win__room {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  border-radius: 1px;
+  background: radial-gradient(circle at 50% 35%, #1b2450, #0b1029 75%);
+}
+
+.win--open .win__room {
+  background: radial-gradient(circle at 50% 30%, #ffe3a8, var(--lamp) 38%, var(--lamp-deep) 70%, #a4521f);
+}
+
+/* Warmes Licht und Fensterkreuz über dem Bild */
+.win--open .win__room::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(var(--trim), var(--trim)) 50% 0 / calc(var(--frame) * 0.8) 100% no-repeat,
+    linear-gradient(var(--trim), var(--trim)) 0 40% / 100% calc(var(--frame) * 0.8) no-repeat,
+    linear-gradient(to bottom, rgba(255, 196, 112, 0.18), rgba(70, 25, 0, 0.22));
+  box-shadow: inset 0 0 calc(var(--cell) * 0.22) rgba(50, 18, 0, 0.55);
+}
+
+.win__photo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.win__play {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: grid;
+  place-items: center;
+}
+.win__play svg {
+  width: 42%;
+  height: 42%;
+  padding: 8%;
+  border-radius: 50%;
+  background: rgba(20, 12, 4, 0.45);
+  fill: var(--trim);
+}
+
+.win__shutter {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  z-index: 1;
+  width: 50%;
+  overflow: hidden;
+  background: repeating-linear-gradient(
+    to bottom,
+    var(--fir) 0 calc(var(--cell) * 0.075),
+    var(--slat-gap) calc(var(--cell) * 0.075) calc(var(--cell) * 0.09)
+  );
+  box-shadow: inset 0 0 0 2px var(--fir-dark);
+  transition: transform 0.9s cubic-bezier(0.3, 0.75, 0.25, 1), filter 0.9s ease;
+}
+
+.win__shutter--l { left: 0; transform-origin: left center; }
+.win__shutter--r { right: 0; transform-origin: right center; }
+
+/* Die Zahl ist über beide Läden gemalt und teilt sich beim Öffnen. */
+.win__num {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 200%;
+  display: grid;
+  place-items: center;
+  color: var(--trim);
+  font: 400 calc(var(--cell) * 0.44)/1 var(--font-display);
+  text-shadow: 0 1px 0 rgba(0, 0, 0, 0.4);
+  transition: opacity 0.25s ease;
+}
+.win__shutter--l .win__num { left: 0; }
+.win__shutter--r .win__num { right: 0; }
+
+.win--open { z-index: 1; }
+.win--open .win__shutter--l { transform: perspective(calc(var(--cell) * 5)) rotateY(-112deg); filter: brightness(0.6); }
+.win--open .win__shutter--r { transform: perspective(calc(var(--cell) * 5)) rotateY(112deg); filter: brightness(0.6); }
+.win--open .win__num { opacity: 0; }
+
+/* Türchen, die schon aufgehen dürfen: Licht fällt durch die Lamellen. */
+.win--ready { --slat-gap: rgba(255, 195, 106, 0.75); }
+
+.win--today {
+  --slat-gap: var(--lamp);
+  animation: lamp 3s ease-in-out infinite alternate;
+}
+
+@keyframes lamp {
+  from { box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25), 0 0 calc(var(--cell) * 0.2) rgba(255, 190, 100, 0.3); }
+  to { box-shadow: 0 2px 0 rgba(0, 0, 0, 0.25), 0 0 calc(var(--cell) * 0.5) rgba(255, 190, 100, 0.75); }
+}
+
+.win--nope { animation: nope 0.45s ease; }
+
+@keyframes nope {
+  20% { transform: translateX(-3px) rotate(-1.5deg); }
+  45% { transform: translateX(3px) rotate(1.5deg); }
+  70% { transform: translateX(-2px); }
+  90% { transform: translateX(1px); }
+}
+
+/* ------------------------------------------------------------ Haustür (24) */
+
+.win--door {
+  --round: calc(var(--cell) * 0.625);
+  grid-column: 2 / span 2;
+  justify-self: center;
+  width: calc(var(--cell) * 1.25);
+  height: calc(var(--cell) * 1.5);
+  margin-bottom: 0;
+  border-radius: var(--round) var(--round) 2px 2px;
+  box-shadow: none;
+}
+
+.win--door::after {
+  left: calc(-1 * var(--frame) - 10px);
+  right: calc(-1 * var(--frame) - 10px);
+  bottom: calc(-1 * var(--frame) - 4px);
+  height: 8px;
+}
+
+.win--door .win__room {
+  border-radius: calc(var(--round) - var(--frame)) calc(var(--round) - var(--frame)) 0 0;
+}
+
+.win--door .win__shutter {
+  background: var(--door);
+  box-shadow:
+    inset 0 0 0 calc(var(--cell) * 0.07) var(--door),
+    inset 0 0 0 calc(var(--cell) * 0.09) var(--door-dark),
+    inset 0 0 0 1px var(--door-dark);
+}
+.win--door .win__shutter--l { border-radius: calc(var(--round) - var(--frame)) 0 0 0; }
+.win--door .win__shutter--r { border-radius: 0 calc(var(--round) - var(--frame)) 0 0; }
+
+/* Kranz mit Beeren, ebenfalls über beide Flügel gemalt */
+.win--door .win__num {
+  --wreath: calc(var(--cell) * 0.66);
+  top: 22%;
+  bottom: auto;
+  height: var(--wreath);
+  font-size: calc(var(--cell) * 0.24);
+  background:
+    radial-gradient(circle at 28% 30%, #d4392e 0 5%, transparent 6%) center / var(--wreath) var(--wreath) no-repeat,
+    radial-gradient(circle at 76% 64%, #d4392e 0 5%, transparent 6%) center / var(--wreath) var(--wreath) no-repeat,
+    radial-gradient(circle at 40% 85%, #d4392e 0 5%, transparent 6%) center / var(--wreath) var(--wreath) no-repeat,
+    radial-gradient(circle closest-side, transparent 56%, #2f6b45 58%, #1d4f33 86%, transparent 88%) center / var(--wreath) var(--wreath) no-repeat;
+}
+
+.win--door.win--ready .win__shutter,
+.win--door.win--today .win__shutter { --slat-gap: var(--door-dark); }
+
+/* ------------------------------------------------------------ Schnee und Willkommen */
+
+.snowbank {
+  position: relative;
+  z-index: 2;
+  flex: 1;
+  min-height: calc(28px + var(--safe-bottom));
+  margin-top: -8px;
+  border-radius: 50% 50% 0 0 / 20px 20px 0 0;
+  background: var(--snow);
+  box-shadow: inset 0 6px 10px -6px var(--snow-shade);
+}
+
+.welcome {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 5;
+  max-height: 80vh;
+  overflow: auto;
+  padding: 22px 20px calc(var(--safe-bottom) + 20px);
+  border-radius: 22px 22px 0 0;
+  background: var(--snow);
+  color: var(--night);
+  box-shadow: 0 -10px 40px rgba(5, 8, 22, 0.55);
+}
+
+.welcome > * { max-width: 480px; margin-left: auto; margin-right: auto; }
+
+.welcome h2 {
+  margin-top: 0;
+  margin-bottom: 8px;
+  font: 400 24px/1.2 var(--font-display);
+}
+
+.welcome p { margin-top: 0; margin-bottom: 12px; }
+
+.welcome__install {
+  padding: 12px 14px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  background: #e8ecf8;
+}
+.welcome__install p { margin-bottom: 6px; font-weight: 600; }
+.welcome__install ol { margin: 0; padding-left: 22px; }
+.welcome__install li + li { margin-top: 4px; }
+
+.share-glyph svg {
+  width: 18px;
+  height: 18px;
+  vertical-align: -3px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.welcome .btn {
+  color: var(--night);
+  border-color: rgba(20, 27, 56, 0.3);
+}
+.welcome .btn--primary {
+  background: var(--night);
+  border-color: var(--night);
+  color: var(--snow);
+}
+
+/* ------------------------------------------------------------ Buttons */
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+}
+
+.btn {
+  min-height: 44px;
+  padding: 10px 16px;
+  border: 1.5px solid rgba(242, 238, 230, 0.35);
+  border-radius: 12px;
+  background: transparent;
+  font-weight: 600;
+  line-height: 1.2;
+  cursor: pointer;
+}
+.btn:disabled { opacity: 0.55; cursor: default; }
+.btn--primary {
+  border-color: var(--lamp);
+  background: var(--lamp);
+  color: #2b1a04;
+}
+.btn--quiet { border-color: transparent; }
+
+/* ------------------------------------------------------------ Viewer */
+
+.viewer {
+  width: 100%;
+  max-width: none;
+  height: 100%;
+  max-height: none;
+  margin: 0;
+  padding: calc(var(--safe-top) + 6px) 16px calc(var(--safe-bottom) + 20px);
+  border: 0;
+  background: radial-gradient(circle at 50% 40%, #1d2650, #0c1027 70%);
+  color: var(--trim);
+}
+.viewer[open] {
+  display: flex;
+  flex-direction: column;
+  animation: fade-in 0.35s ease;
+}
+.viewer::backdrop { background: #0c1027; }
+
+.viewer__bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-right: -8px;
+}
+.viewer__date { margin: 0; color: var(--muted); font-size: 15px; }
+
+.viewer__media {
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  place-items: center;
+  padding: 8px 0 16px;
+}
+.viewer__media img,
+.viewer__media video {
+  display: block;
+  max-width: 100%;
+  max-height: 100%;
+  border: 5px solid var(--trim);
+  border-radius: 3px;
+  background: #000;
+  box-shadow: 0 0 70px rgba(255, 190, 100, 0.25);
+}
+.viewer__error {
+  max-width: 32ch;
+  color: var(--muted);
+  text-align: center;
+}
+
+.viewer__caption {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  text-align: center;
+}
+.viewer__caption h2 {
+  margin: 0;
+  font: 400 24px/1.25 var(--font-display);
+  text-wrap: balance;
+}
+.viewer__caption p {
+  margin: 8px auto 0;
+  max-width: 60ch;
+  color: #dcd7cc;
+  white-space: pre-line;
+}
+
+@keyframes fade-in {
+  from { opacity: 0; }
+}
+
+/* ------------------------------------------------------------ Einstellungen */
+
+.sheet {
+  width: min(100%, 560px);
+  max-width: none;
+  max-height: min(88vh, 780px);
+  margin: auto auto 0;
+  padding: 0 20px calc(var(--safe-bottom) + 24px);
+  border: 0;
+  border-radius: 20px 20px 0 0;
+  background: var(--sheet);
+  color: var(--trim);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.sheet[open] { animation: fade-in 0.25s ease; }
+.sheet::backdrop { background: rgba(6, 9, 24, 0.62); }
+
+.sheet__head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 0 6px;
+  margin-right: -8px;
+  background: var(--sheet);
+}
+.sheet__head h2 { margin: 0; font: 400 22px/1.2 var(--font-display); }
+
+.sheet__section { padding: 14px 0 18px; }
+.sheet__section + .sheet__section { border-top: 1px solid rgba(242, 238, 230, 0.12); }
+.sheet__section h3 { margin: 0 0 8px; font-size: 17px; font-weight: 600; }
+.sheet__section p { margin: 0 0 12px; color: #dcd7cc; }
+
+.facts {
+  display: grid;
+  grid-template-columns: max-content 1fr;
+  gap: 4px 14px;
+  margin: 0 0 14px;
+  font-size: 15px;
+}
+.facts dt { color: var(--muted); }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+
+.url-form { margin-top: 16px; }
+.url-form label { display: block; margin-bottom: 6px; font-weight: 600; }
+.url-form input {
+  width: 100%;
+  min-height: 46px;
+  margin-bottom: 12px;
+  padding: 10px 12px;
+  border: 1.5px solid rgba(242, 238, 230, 0.3);
+  border-radius: 12px;
+  background: rgba(8, 12, 32, 0.55);
+  font-size: 16px; /* verhindert das Hineinzoomen auf iOS */
+}
+.url-form input:focus { border-color: var(--lamp); outline: none; }
+
+.sheet__foot {
+  margin: 4px 0 0;
+  color: var(--muted);
+  font-size: 13px;
+}
+
+/* ------------------------------------------------------------ Meldungen */
+
+.toasts {
+  position: fixed;
+  left: 16px;
+  right: 16px;
+  bottom: calc(var(--safe-bottom) + 20px);
+  z-index: 20;
+  display: grid;
+  justify-items: center;
+  pointer-events: none;
+}
+
+.toast {
+  max-width: 440px;
+  padding: 12px 16px;
+  border: 1px solid rgba(255, 195, 106, 0.45);
+  border-radius: 14px;
+  background: rgba(20, 27, 56, 0.96);
+  color: var(--trim);
+  font-size: 15px;
+  line-height: 1.4;
+  text-align: center;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.4);
+  opacity: 0;
+  transform: translateY(8px);
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.toast--in { opacity: 1; transform: none; }
+
+/* ------------------------------------------------------------ Bewegung reduzieren */
+
+@media (prefers-reduced-motion: reduce) {
+  .win__shutter { transition-duration: 0.01s; }
+  .win--today { animation: none; box-shadow: 0 0 calc(var(--cell) * 0.45) rgba(255, 190, 100, 0.6); }
+  .win--nope, .viewer[open], .sheet[open] { animation: none; }
+  .toast { transition: none; }
+}
+
+/* Größere Bildschirme: etwas Luft um das Haus */
+@media (min-width: 700px) {
+  .house { margin-top: 20px; }
+}

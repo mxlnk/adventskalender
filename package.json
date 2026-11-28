@@ -1,0 +1,26 @@
+{
+  "name": "adventskalender",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Adventskalender als PWA: 24 Türchen mit Bildern und Videos, Inhalte aus einer nachladbaren Konfiguration.",
+  "type": "module",
+  "license": "MIT",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "serve": "node scripts/serve.mjs",
+    "test": "node --test",
+    "icons": "node scripts/generate-icons.mjs",
+    "push:setup": "node scripts/push-admin.mjs setup",
+    "push:add": "node scripts/push-admin.mjs add",
+    "push:sync": "node scripts/push-admin.mjs sync",
+    "push:test": "node scripts/push-admin.mjs test"
+  },
+  "dependencies": {
+    "web-push": "^3.6.7"
+  },
+  "devDependencies": {
+    "@resvg/resvg-js": "^2.6.2"
+  }
+}

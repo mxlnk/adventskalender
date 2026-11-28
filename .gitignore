@@ -1,0 +1,7 @@
+node_modules/
+.DS_Store
+.claude/
+
+# Enthält die Push-Codes der Empfänger. Liegt nur lokal und als GitHub-Secret,
+# weil das Repository öffentlich ist.
+push-subscriptions.json

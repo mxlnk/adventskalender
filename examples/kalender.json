@@ -1,0 +1,177 @@
+{
+  "version": 1,
+  "title": "Beispiel-Kalender",
+  "year": 2026,
+  "doors": [
+    {
+      "day": 1,
+      "type": "image",
+      "src": "https://picsum.photos/id/1036/1080/1350",
+      "thumb": "https://picsum.photos/id/1036/240/260",
+      "title": "Los geht’s!",
+      "text": "Ab heute wartet jeden Morgen ein neues Türchen auf dich."
+    },
+    {
+      "day": 2,
+      "type": "image",
+      "src": "https://picsum.photos/id/1043/1080/1350",
+      "thumb": "https://picsum.photos/id/1043/240/260",
+      "title": "Türchen 2"
+    },
+    {
+      "day": 3,
+      "type": "image",
+      "src": "https://picsum.photos/id/1015/1080/1350",
+      "thumb": "https://picsum.photos/id/1015/240/260",
+      "title": "Türchen 3"
+    },
+    {
+      "day": 4,
+      "type": "image",
+      "src": "https://picsum.photos/id/1029/1080/1350",
+      "thumb": "https://picsum.photos/id/1029/240/260",
+      "title": "Türchen 4"
+    },
+    {
+      "day": 5,
+      "type": "image",
+      "src": "https://picsum.photos/id/1039/1080/1350",
+      "thumb": "https://picsum.photos/id/1039/240/260",
+      "title": "Türchen 5"
+    },
+    {
+      "day": 6,
+      "type": "video",
+      "src": "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+      "title": "Ein Video für Tag 6",
+      "text": "Videos laufen erst, wenn du auf Abspielen tippst."
+    },
+    {
+      "day": 7,
+      "type": "image",
+      "src": "https://picsum.photos/id/1018/1080/1350",
+      "thumb": "https://picsum.photos/id/1018/240/260",
+      "title": "Türchen 7"
+    },
+    {
+      "day": 8,
+      "type": "image",
+      "src": "https://picsum.photos/id/1019/1080/1350",
+      "thumb": "https://picsum.photos/id/1019/240/260",
+      "title": "Türchen 8"
+    },
+    {
+      "day": 9,
+      "type": "image",
+      "src": "https://picsum.photos/id/1020/1080/1350",
+      "thumb": "https://picsum.photos/id/1020/240/260",
+      "title": "Türchen 9"
+    },
+    {
+      "day": 10,
+      "type": "image",
+      "src": "https://picsum.photos/id/1021/1080/1350",
+      "thumb": "https://picsum.photos/id/1021/240/260",
+      "title": "Türchen 10"
+    },
+    {
+      "day": 11,
+      "type": "image",
+      "src": "https://picsum.photos/id/1022/1080/1350",
+      "thumb": "https://picsum.photos/id/1022/240/260",
+      "title": "Türchen 11"
+    },
+    {
+      "day": 12,
+      "type": "image",
+      "src": "https://picsum.photos/id/1024/1080/1350",
+      "thumb": "https://picsum.photos/id/1024/240/260",
+      "title": "Türchen 12"
+    },
+    {
+      "day": 13,
+      "type": "video",
+      "src": "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/friday.mp4",
+      "title": "Ein Video für Tag 13",
+      "text": "Videos laufen erst, wenn du auf Abspielen tippst."
+    },
+    {
+      "day": 14,
+      "type": "image",
+      "src": "https://picsum.photos/id/1025/1080/1350",
+      "thumb": "https://picsum.photos/id/1025/240/260",
+      "title": "Türchen 14"
+    },
+    {
+      "day": 15,
+      "type": "image",
+      "src": "https://picsum.photos/id/1026/1080/1350",
+      "thumb": "https://picsum.photos/id/1026/240/260",
+      "title": "Türchen 15"
+    },
+    {
+      "day": 16,
+      "type": "image",
+      "src": "https://picsum.photos/id/1027/1080/1350",
+      "thumb": "https://picsum.photos/id/1027/240/260",
+      "title": "Türchen 16"
+    },
+    {
+      "day": 17,
+      "type": "image",
+      "src": "https://picsum.photos/id/1028/1080/1350",
+      "thumb": "https://picsum.photos/id/1028/240/260",
+      "title": "Türchen 17"
+    },
+    {
+      "day": 18,
+      "type": "image",
+      "src": "https://picsum.photos/id/1031/1080/1350",
+      "thumb": "https://picsum.photos/id/1031/240/260",
+      "title": "Türchen 18"
+    },
+    {
+      "day": 19,
+      "type": "image",
+      "src": "https://picsum.photos/id/1032/1080/1350",
+      "thumb": "https://picsum.photos/id/1032/240/260",
+      "title": "Türchen 19"
+    },
+    {
+      "day": 20,
+      "type": "video",
+      "src": "https://interactive-examples.mdn.mozilla.net/media/cc0-videos/flower.mp4",
+      "title": "Ein Video für Tag 20",
+      "text": "Videos laufen erst, wenn du auf Abspielen tippst."
+    },
+    {
+      "day": 21,
+      "type": "image",
+      "src": "https://picsum.photos/id/1033/1080/1350",
+      "thumb": "https://picsum.photos/id/1033/240/260",
+      "title": "Türchen 21"
+    },
+    {
+      "day": 22,
+      "type": "image",
+      "src": "https://picsum.photos/id/1035/1080/1350",
+      "thumb": "https://picsum.photos/id/1035/240/260",
+      "title": "Türchen 22"
+    },
+    {
+      "day": 23,
+      "type": "image",
+      "src": "https://picsum.photos/id/1037/1080/1350",
+      "thumb": "https://picsum.photos/id/1037/240/260",
+      "title": "Türchen 23"
+    },
+    {
+      "day": 24,
+      "type": "image",
+      "src": "https://picsum.photos/id/1040/1080/1350",
+      "thumb": "https://picsum.photos/id/1040/240/260",
+      "title": "Frohe Weihnachten",
+      "text": "Schön, dass du jeden Tag vorbeigeschaut hast."
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+name: Erinnerung senden
+
+# Schickt vom 1. bis 24. Dezember jeden Morgen eine Push-Mitteilung.
+# Cron rechnet in UTC: 6:13 UTC ist 7:13 Uhr in Deutschland (MEZ). Die Minute
+# liegt bewusst nicht auf der vollen Stunde, weil GitHub geplante Läufe zur
+# vollen Stunde oft stark verzögert. Mit 10–30 Minuten Verspätung ist trotzdem
+# zu rechnen.
+on:
+  schedule:
+    - cron: '13 6 1-24 12 *'
+  workflow_dispatch:
+    inputs:
+      day:
+        description: 'Türchen-Nummer (leer lassen für das heutige Datum oder eine Test-Mitteilung)'
+        required: false
+        default: ''
+      title:
+        description: 'Eigener Titel (optional, {tag} wird ersetzt)'
+        required: false
+        default: ''
+      body:
+        description: 'Eigener Text (optional, {tag} wird ersetzt)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+concurrency:
+  group: push
+  cancel-in-progress: false
+
+jobs:
+  send:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci --omit=dev
+
+      - name: Erinnerung verschicken
+        env:
+          VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
+          VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
+          PUSH_SUBSCRIPTIONS: ${{ secrets.PUSH_SUBSCRIPTIONS }}
+          APP_URL: ${{ vars.APP_URL || format('https://{0}.github.io/{1}/', github.repository_owner, github.event.repository.name) }}
+          PUSH_DAY: ${{ inputs.day }}
+          PUSH_TITLE: ${{ inputs.title || vars.PUSH_TITLE }}
+          PUSH_BODY: ${{ inputs.body || vars.PUSH_BODY }}
+        run: node scripts/send-push.mjs
