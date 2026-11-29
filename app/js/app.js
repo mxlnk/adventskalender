@@ -1,6 +1,6 @@
 import { parseConfig, isNewer, compareVersions, configHash, ConfigError } from './config.js';
 import {
-  DAYS, calendarYear, isUnlocked, sleepsUntil, latestDay, windowOrder, parsePreviewDate,
+  DAYS, calendarYear, isUnlocked, sleepsUntil, latestDay, windowOrder, parsePreviewDate, previewValue,
 } from './calendar.js';
 import { importKey, decryptBytes } from './crypto.js';
 import { parseSecretLink, shareLink } from './link.js';
@@ -91,7 +91,10 @@ function openDeepLink(marker, target) {
 function applyPreviewParam(params) {
   if (params.has('datum')) {
     const value = params.get('datum');
-    store.savePreview(parsePreviewDate(value) ? value : null);
+    const valid = Boolean(parsePreviewDate(value));
+    store.savePreview(valid ? value : null);
+    // Wer einen Vorschau-Link hat, bekommt die Vorschau auch in den Einstellungen.
+    if (valid) store.savePreviewTools(true);
   }
   const saved = store.loadPreview();
   state.previewDate = saved ? parsePreviewDate(saved) : null;
@@ -680,7 +683,48 @@ function renderSettings() {
   $('#copy-link').hidden = !shareLink(state.source, APP_BASE);
   $('#install-section').hidden = !state.installPrompt;
   $('#build-info').textContent = `App-Stand ${String(env.build ?? 'dev').slice(0, 7)}`;
+  renderPreviewTools();
   renderPush();
+}
+
+// Die Vorschau ist für die Person gedacht, die den Kalender verschenkt. Damit
+// der Beschenkte nicht aus Versehen vorblättert, erscheint sie erst nach dem
+// Freischalten (fünfmal auf den App-Stand tippen oder ein Link mit ?datum=).
+function renderPreviewTools() {
+  const section = $('#preview-section');
+  section.hidden = !store.loadPreviewTools();
+  if (section.hidden) return;
+
+  const select = $('#preview-day');
+  if (!select.options.length) {
+    select.append(...Array.from({ length: DAYS }, (_, index) => new Option(`${index + 1}. Dezember`, String(index + 1))));
+  }
+  select.value = String(state.previewDate?.getDate() ?? DAYS);
+  $('#preview-end').hidden = !state.previewDate;
+}
+
+function startPreview(day) {
+  const value = previewValue(calendarYear(config(), new Date()), day);
+  store.savePreview(value);
+  // Jede Vorschau beginnt mit geschlossenen Türchen.
+  store.saveOpened(null, true, new Set());
+  state.previewDate = parsePreviewDate(value);
+  state.houseYear = null;
+  $('#settings').close();
+  render();
+}
+
+let unlockTaps = [];
+
+function countUnlockTap() {
+  if (store.loadPreviewTools()) return;
+  const time = Date.now();
+  unlockTaps = [...unlockTaps.filter((tap) => time - tap < 4000), time];
+  if (unlockTaps.length < 5) return;
+  unlockTaps = [];
+  store.savePreviewTools(true);
+  renderPreviewTools();
+  toast('Die Vorschau steht jetzt in den Einstellungen.');
 }
 
 async function renderPush() {
@@ -793,11 +837,21 @@ function bindEvents() {
       'copy-code': copyCode,
       'install': install,
       'end-preview': endPreview,
+      'hide-preview-tools': () => {
+        store.savePreviewTools(false);
+        renderPreviewTools();
+      },
     };
     actions[target.dataset.action]?.();
   });
 
   $('#open-settings').addEventListener('click', () => openSettings());
+  $('#build-info').addEventListener('click', countUnlockTap);
+
+  $('#preview-form').addEventListener('submit', (event) => {
+    event.preventDefault();
+    startPreview(Number($('#preview-day').value));
+  });
 
   $('#file-input').addEventListener('change', (event) => {
     const [file] = event.target.files;
@@ -863,6 +917,7 @@ function endPreview() {
   state.previewDate = null;
   state.houseYear = null;
   render();
+  if ($('#settings').open) renderPreviewTools();
 }
 
 // ---------------------------------------------------------------- Helfer

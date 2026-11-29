@@ -126,6 +126,22 @@
       </div>
     </section>
 
+    <!-- Versteckt, bis jemand sie freischaltet: fünfmal auf den App-Stand tippen
+         oder einmal einen Link mit ?datum= öffnen. -->
+    <section class="sheet__section" id="preview-section" hidden aria-labelledby="settings-preview">
+      <h3 id="settings-preview">Vorschau</h3>
+      <p>Zeigt den Kalender so, als wäre schon ein späterer Tag. Was du in der Vorschau öffnest, wird nicht gespeichert.</p>
+      <form class="field-form" id="preview-form">
+        <label for="preview-day">Tag im Dezember</label>
+        <select id="preview-day"></select>
+        <div class="actions">
+          <button type="submit" class="btn btn--primary">Vorschau starten</button>
+          <button type="button" class="btn" data-action="end-preview" id="preview-end" hidden>Vorschau beenden</button>
+          <button type="button" class="btn btn--quiet" data-action="hide-preview-tools">Vorschau ausblenden</button>
+        </div>
+      </form>
+    </section>
+
     <p class="sheet__foot" id="build-info"></p>
   </dialog>
 

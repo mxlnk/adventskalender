@@ -1,8 +1,14 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import {
-  isUnlocked, sleepsUntil, latestDay, windowOrder, parsePreviewDate, calendarYear,
+  isUnlocked, sleepsUntil, latestDay, windowOrder, parsePreviewDate, calendarYear, previewValue,
 } from '../app/js/calendar.js';
+
+test('previewValue ergibt ein Datum, das parsePreviewDate versteht', () => {
+  assert.equal(previewValue(2026, 5), '2026-12-05');
+  assert.equal(previewValue(2026, 24), '2026-12-24');
+  assert.equal(parsePreviewDate(previewValue(2026, 1)).getDate(), 1);
+});
 
 const at = (y, m, d, h = 0, min = 0) => new Date(y, m - 1, d, h, min);
 

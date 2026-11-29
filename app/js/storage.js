@@ -7,6 +7,7 @@ const KEYS = {
   deepLink: 'ak.deeplink',
   preview: 'ak.preview',
   previewOpened: 'ak.preview.opened',
+  previewTools: 'ak.preview.tools',
 };
 
 function read(key, fallback, storage = localStorage) {
@@ -42,6 +43,10 @@ export const saveDeepLink = (url) => write(KEYS.deepLink, url);
 /** Vorschau-Datum gilt nur für diesen Tab. */
 export const loadPreview = () => read(KEYS.preview, null, sessionStorage);
 export const savePreview = (value) => write(KEYS.preview, value, sessionStorage);
+
+/** Ob die Vorschau in den Einstellungen auftaucht. Bleibt auf dem Gerät, bis man sie ausblendet. */
+export const loadPreviewTools = () => read(KEYS.previewTools, false) === true;
+export const savePreviewTools = (on) => write(KEYS.previewTools, on ? true : null);
 
 // Geöffnete Türchen gelten pro Kalenderjahr. Im Vorschau-Modus landen sie nur
 // im Tab-Speicher, damit eine Vorschau die echten Türchen nicht verrät.

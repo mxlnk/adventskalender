@@ -67,3 +67,8 @@ export function parsePreviewDate(value) {
   if (date.getMonth() !== month - 1 || date.getDate() !== day) return null;
   return date;
 }
+
+/** Vorschau-Wert für einen Dezembertag, im Format von ?datum=, z. B. "2026-12-05". */
+export function previewValue(year, day) {
+  return `${year}-12-${String(day).padStart(2, '0')}`;
+}

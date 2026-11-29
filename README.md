@@ -118,6 +118,13 @@ Unter *Einstellungen → Nach neuen Inhalten suchen* lässt sich die Prüfung vo
 
 Mit `?datum=2026-12-05` hinter der App-Adresse tut die App so, als wäre der 5. Dezember. Geöffnete Türchen werden in der Vorschau nicht gespeichert. Sie endet über den Link im gelben Hinweis oder wenn der Tab geschlossen wird.
 
+In der installierten App gibt es keine Adresszeile. Dort steht die Vorschau in den Einstellungen, aber erst nach dem Freischalten, damit Beschenkte nicht vorblättern:
+
+- fünfmal schnell auf *App-Stand* unten in den Einstellungen tippen, oder
+- auf dem Gerät einmal einen Link mit `?datum=` öffnen.
+
+Danach lässt sich unter *Vorschau* ein Tag wählen. *Vorschau ausblenden* versteckt den Abschnitt wieder.
+
 Zum Ausprobieren mit dem Beispiel:
 
 ```
