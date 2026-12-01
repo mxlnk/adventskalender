@@ -594,10 +594,14 @@ button { -webkit-tap-highlight-color: transparent; }
 .music-btn.is-playing .music-btn__on { display: block; }
 .music-btn.is-playing .music-btn__off { display: none; }
 
+/* Die Grid-Zelle muss so groß sein wie der freie Platz, nicht wie das Bild.
+   Sonst bezieht sich max-height: 100% auf die Bildhöhe selbst, und hohe
+   Fotos ragen auf kleinen Bildschirmen in die Bildunterschrift. */
 .viewer__media {
   flex: 1;
   min-height: 0;
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
   place-items: center;
   padding: 8px 0 16px;
 }
