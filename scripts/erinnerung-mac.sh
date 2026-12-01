@@ -7,8 +7,9 @@
 #
 # GitHub startet die geplanten Läufe von push.yml nicht zuverlässig (am
 # 1. Dezember 2026 gar nicht), manuell angestoßene Läufe dagegen sofort. Der Job
-# läuft um 7:13, 8:13 und 9:43 Uhr und nach dem Anmelden. Schläft der Mac zu
-# diesen Zeiten, holt launchd den Termin beim Aufwachen nach. Mehrfach geht
+# läuft um 7:13 Uhr, danach stündlich bis 21:13 Uhr und nach dem Anmelden.
+# Schläft der Mac, holt launchd den Termin beim Aufwachen nach. Die späteren
+# Termine fangen einen Mac ohne Netz oder einen abgebrochenen Lauf ab. Mehrfach geht
 # trotzdem nichts raus: Das Skript fragt zuerst den Tages-Merker ab, den der
 # Workflow nach dem Senden setzt, und der Workflow prüft ihn noch einmal.
 set -u
@@ -64,7 +65,7 @@ jetzt() {
 einrichten() {
   mkdir -p "${PLIST:h}" "${LOG:h}"
   local zeiten='' zeit
-  for zeit in 7:13 8:13 9:43; do
+  for zeit in {7..21}:13; do
     zeiten+="
       <dict>
         <key>Month</key><integer>12</integer>
@@ -97,7 +98,7 @@ EOF
   launchctl bootout "gui/$UID/$LABEL" 2>/dev/null
   launchctl bootstrap "gui/$UID" "$PLIST" || return 1
   print "Eingerichtet: $PLIST"
-  print "Läuft im Dezember um 7:13, 8:13 und 9:43 Uhr und nach dem Anmelden."
+  print "Läuft im Dezember um 7:13 Uhr, danach stündlich bis 21:13 Uhr und nach dem Anmelden."
   print "Protokoll: $LOG"
 }
 
