@@ -133,7 +133,11 @@ https://mxlnk.github.io/adventskalender/?config=https://raw.githubusercontent.co
 
 ## Erinnerungen per Push
 
-Die App kann jeden Morgen eine Mitteilung schicken, wenn ein neues Türchen aufgeht. Weil die App keinen eigenen Server hat, verschickt ein geplanter GitHub-Workflow ([push.yml](.github/workflows/push.yml)) die Erinnerungen, vom 1. bis 24. Dezember gegen 7:15 Uhr. GitHub startet geplante Läufe oft 10 bis 30 Minuten später und lässt sie unter Last auch ganz ausfallen. Deshalb gibt es Ersatztermine um 7:43, 8:23, 9:53 und 11:47 Uhr. Jeder Lauf prüft zuerst einen Merker im Actions-Cache und schickt nur, wenn die Erinnerung für heute noch nicht raus ist.
+Die App kann jeden Morgen eine Mitteilung schicken, wenn ein neues Türchen aufgeht. Weil die App keinen eigenen Server hat, verschickt ein geplanter GitHub-Workflow ([push.yml](.github/workflows/push.yml)) die Erinnerungen, vom 1. bis 24. Dezember gegen 7:15 Uhr.
+
+Auf die Zeitpläne von GitHub ist kein Verlass: Am 1. Dezember 2026 startete keiner der geplanten Läufe, auch Stunden später nicht. Den Workflow stößt deshalb ein launchd-Job auf dem Mac an, um 7:13, 8:13 und 9:43 Uhr und nach dem Anmelden. Schläft der Mac zu diesen Zeiten, holt launchd den Termin beim Aufwachen nach. Einrichten mit `npm run push:mac`, entfernen mit `npm run push:mac:aus`. Das Protokoll steht in `~/Library/Logs/adventskalender-erinnerung.log`. Die Zeitpläne in `push.yml` bleiben als Reserve.
+
+Pro Tag geht trotzdem nur eine Erinnerung raus. Jeder Lauf prüft zuerst einen Merker im Actions-Cache und schickt nur, wenn die Erinnerung für heute noch nicht raus ist. Zwischen 22 und 6 Uhr schickt er gar nichts.
 
 So kommt eine Erinnerung an:
 

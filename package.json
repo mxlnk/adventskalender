@@ -16,6 +16,8 @@
     "push:add": "node scripts/push-admin.mjs add",
     "push:sync": "node scripts/push-admin.mjs sync",
     "push:test": "node scripts/push-admin.mjs test",
+    "push:mac": "zsh scripts/erinnerung-mac.sh einrichten",
+    "push:mac:aus": "zsh scripts/erinnerung-mac.sh entfernen",
     "inhalte": "node scripts/build-inhalte.mjs"
   },
   "dependencies": {
