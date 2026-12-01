@@ -1,13 +1,20 @@
 name: Erinnerung senden
 
 # Schickt vom 1. bis 24. Dezember jeden Morgen eine Push-Mitteilung.
-# Cron rechnet in UTC: 6:13 UTC ist 7:13 Uhr in Deutschland (MEZ). Die Minute
-# liegt bewusst nicht auf der vollen Stunde, weil GitHub geplante Läufe zur
-# vollen Stunde oft stark verzögert. Mit 10–30 Minuten Verspätung ist trotzdem
-# zu rechnen.
+#
+# Cron rechnet in UTC, 6:13 UTC ist 7:13 Uhr in Deutschland (MEZ). Die Minuten
+# liegen bewusst neben der vollen Stunde, weil GitHub geplante Läufe dort oft
+# stark verzögert. Unter Last lässt GitHub geplante Läufe auch ganz ausfallen:
+# Am 1. Dezember 2026 kam der 6:13-Lauf nie. Deshalb gibt es Ersatztermine bis
+# 11:47 Uhr. Jeder Lauf schaut zuerst nach einem Merker für den heutigen Tag
+# (im Actions-Cache) und schickt nur, wenn die Erinnerung noch nicht raus ist.
 on:
   schedule:
     - cron: '13 6 1-24 12 *'
+    - cron: '43 6 1-24 12 *'
+    - cron: '23 7 1-24 12 *'
+    - cron: '53 8 1-24 12 *'
+    - cron: '47 10 1-24 12 *'
   workflow_dispatch:
     inputs:
       day:
@@ -26,6 +33,7 @@ on:
 permissions:
   contents: read
 
+# Läufe nacheinander, damit zwei Termine nicht gleichzeitig senden.
 concurrency:
   group: push
   cancel-in-progress: false
@@ -34,16 +42,48 @@ jobs:
   send:
     runs-on: ubuntu-latest
     steps:
+      # Nur die normale Erinnerung zählt für den Merker. Läufe mit eigenem
+      # Türchen oder Text senden immer und setzen keinen Merker, damit Tests
+      # die Erinnerung des Tages nicht verschlucken.
+      - name: Heutigen Tag bestimmen
+        id: heute
+        env:
+          EIGENE_ANGABEN: ${{ inputs.day }}${{ inputs.title }}${{ inputs.body }}
+        run: |
+          echo "datum=$(TZ=Europe/Berlin date +%F)" >> "$GITHUB_OUTPUT"
+          if [ -z "$EIGENE_ANGABEN" ]; then echo "merker=ja" >> "$GITHUB_OUTPUT"; fi
+
+      # Schlägt die Abfrage fehl, meldet die Action nur eine Warnung und es wird
+      # gesendet: lieber einmal doppelt als ein Morgen ohne Erinnerung.
+      - name: Schon verschickt?
+        id: merker
+        if: steps.heute.outputs.merker == 'ja'
+        uses: actions/cache/restore@v6
+        with:
+          path: .erinnerung
+          key: erinnerung-${{ steps.heute.outputs.datum }}
+          lookup-only: true
+
+      - name: Heute schon verschickt
+        if: steps.merker.outputs.cache-hit == 'true'
+        run: echo "::notice::Die Erinnerung für ${{ steps.heute.outputs.datum }} ist schon raus. Nichts zu tun."
+
       - uses: actions/checkout@v7
+        if: steps.merker.outputs.cache-hit != 'true'
 
       - uses: actions/setup-node@v7
+        if: steps.merker.outputs.cache-hit != 'true'
         with:
           node-version: 24
           cache: npm
 
       - run: npm ci --omit=dev
+        if: steps.merker.outputs.cache-hit != 'true'
 
+      # send-push.mjs endet mit Fehler, wenn keine einzige Mitteilung ankam.
+      # Dann bleibt der Merker aus und der nächste Termin versucht es erneut.
       - name: Erinnerung verschicken
+        if: steps.merker.outputs.cache-hit != 'true'
         env:
           VAPID_PUBLIC_KEY: ${{ vars.VAPID_PUBLIC_KEY }}
           VAPID_PRIVATE_KEY: ${{ secrets.VAPID_PRIVATE_KEY }}
@@ -53,3 +93,13 @@ jobs:
           PUSH_TITLE: ${{ inputs.title || vars.PUSH_TITLE }}
           PUSH_BODY: ${{ inputs.body || vars.PUSH_BODY }}
         run: node scripts/send-push.mjs
+
+      - name: Merker für heute setzen
+        if: steps.heute.outputs.merker == 'ja' && steps.merker.outputs.cache-hit != 'true'
+        run: mkdir -p .erinnerung && date -u > .erinnerung/gesendet
+
+      - uses: actions/cache/save@v6
+        if: steps.heute.outputs.merker == 'ja' && steps.merker.outputs.cache-hit != 'true'
+        with:
+          path: .erinnerung
+          key: erinnerung-${{ steps.heute.outputs.datum }}

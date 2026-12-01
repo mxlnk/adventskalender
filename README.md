@@ -133,7 +133,7 @@ https://mxlnk.github.io/adventskalender/?config=https://raw.githubusercontent.co
 
 ## Erinnerungen per Push
 
-Die App kann jeden Morgen eine Mitteilung schicken, wenn ein neues Türchen aufgeht. Weil die App keinen eigenen Server hat, verschickt ein geplanter GitHub-Workflow ([push.yml](.github/workflows/push.yml)) die Erinnerungen, vom 1. bis 24. Dezember gegen 7:15 Uhr. GitHub startet geplante Läufe oft 10 bis 30 Minuten später.
+Die App kann jeden Morgen eine Mitteilung schicken, wenn ein neues Türchen aufgeht. Weil die App keinen eigenen Server hat, verschickt ein geplanter GitHub-Workflow ([push.yml](.github/workflows/push.yml)) die Erinnerungen, vom 1. bis 24. Dezember gegen 7:15 Uhr. GitHub startet geplante Läufe oft 10 bis 30 Minuten später und lässt sie unter Last auch ganz ausfallen. Deshalb gibt es Ersatztermine um 7:43, 8:23, 9:53 und 11:47 Uhr. Jeder Lauf prüft zuerst einen Merker im Actions-Cache und schickt nur, wenn die Erinnerung für heute noch nicht raus ist.
 
 So kommt eine Erinnerung an:
 
@@ -141,7 +141,7 @@ So kommt eine Erinnerung an:
 2. **Auf dem Telefon einschalten.** In der App unter *Einstellungen → Erinnerung einschalten* tippen und Mitteilungen erlauben. Am iPhone geht das nur in der installierten App, ab iOS 16.4.
 3. **Code zurückschicken.** Die App zeigt danach *Code teilen*. Diesen Code an dich schicken lassen, zum Beispiel per WhatsApp.
 4. **Code hinterlegen.** `npm run push:add -- '<Code>'`. Das speichert den Code in `push-subscriptions.json` (nur lokal, nicht im Git) und aktualisiert das Secret `PUSH_SUBSCRIPTIONS`.
-5. **Testen.** `npm run push:test` schickt sofort eine Test-Mitteilung. `npm run push:test -- 5` schickt die Erinnerung für Türchen 5.
+5. **Testen.** `npm run push:test` schickt sofort eine Test-Mitteilung. `npm run push:test -- 5` schickt die Erinnerung für Türchen 5. Vom 1. bis 24. Dezember schickt `npm run push:test` ohne Nummer die echte Erinnerung des Tages und setzt den Merker. Die Ersatztermine schicken danach nichts mehr, so lässt sich eine ausgefallene Erinnerung nachholen.
 
 Die Datei `push-subscriptions.json` aufheben: GitHub kann Secrets nicht wieder auslesen. Schreibt der Workflow „Abo abgelaufen“ ins Log, den Code aus der Datei löschen und `npm run push:sync` ausführen.
 
