@@ -6,12 +6,18 @@
 #   zsh scripts/erinnerung-mac.sh jetzt    das, was launchd morgens ausführt
 #
 # GitHub startet die geplanten Läufe von push.yml nicht zuverlässig (am
-# 1. Dezember 2026 gar nicht), manuell angestoßene Läufe dagegen sofort. Der Job
-# läuft um 7:13 Uhr, danach stündlich bis 21:13 Uhr und nach dem Anmelden.
-# Schläft der Mac, holt launchd den Termin beim Aufwachen nach. Die späteren
-# Termine fangen einen Mac ohne Netz oder einen abgebrochenen Lauf ab. Mehrfach geht
-# trotzdem nichts raus: Das Skript fragt zuerst den Tages-Merker ab, den der
-# Workflow nach dem Senden setzt, und der Workflow prüft ihn noch einmal.
+# 1. Dezember 2026 gar nicht, danach oft Stunden zu spät), manuell angestoßene
+# Läufe dagegen sofort. Der Job läuft um 7:13 Uhr, danach alle 15 Minuten,
+# solange der Mac wach ist, und nach dem Anmelden.
+#
+# Feste Uhrzeiten allein reichen nicht: Vom 2. bis 5. Dezember 2026 hat launchd
+# die stündlichen StartCalendarInterval-Termine (mit Month = 12) nicht mehr
+# ausgelöst, auch nicht bei wachem Mac. StartInterval läuft über einen anderen
+# Zeitgeber und fängt das ab.
+#
+# Mehrfach geht trotzdem nichts raus: Das Skript fragt zuerst den Tages-Merker
+# ab, den der Workflow nach dem Senden setzt, und der Workflow prüft ihn noch
+# einmal. Außerhalb vom 1. bis 24. Dezember und nachts endet es sofort.
 set -u
 
 LABEL=adventskalender.erinnerung
@@ -64,15 +70,6 @@ jetzt() {
 
 einrichten() {
   mkdir -p "${PLIST:h}" "${LOG:h}"
-  local zeiten='' zeit
-  for zeit in {7..21}:13; do
-    zeiten+="
-      <dict>
-        <key>Month</key><integer>12</integer>
-        <key>Hour</key><integer>${zeit%%:*}</integer>
-        <key>Minute</key><integer>${zeit##*:}</integer>
-      </dict>"
-  done
   cat > "$PLIST" <<EOF
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -86,8 +83,11 @@ einrichten() {
       <string>jetzt</string>
     </array>
     <key>StartCalendarInterval</key>
-    <array>$zeiten
-    </array>
+    <dict>
+      <key>Hour</key><integer>7</integer>
+      <key>Minute</key><integer>13</integer>
+    </dict>
+    <key>StartInterval</key><integer>900</integer>
     <key>RunAtLoad</key><true/>
     <key>StandardOutPath</key><string>$LOG</string>
     <key>StandardErrorPath</key><string>$LOG</string>
@@ -98,7 +98,8 @@ EOF
   launchctl bootout "gui/$UID/$LABEL" 2>/dev/null
   launchctl bootstrap "gui/$UID" "$PLIST" || return 1
   print "Eingerichtet: $PLIST"
-  print "Läuft im Dezember um 7:13 Uhr, danach stündlich bis 21:13 Uhr und nach dem Anmelden."
+  print "Läuft um 7:13 Uhr, alle 15 Minuten, solange der Mac wach ist, und nach dem Anmelden."
+  print "Gesendet wird nur vom 1. bis 24. Dezember zwischen 6 und 22 Uhr, einmal am Tag."
   print "Protokoll: $LOG"
 }
 
