@@ -10,10 +10,10 @@
 # Läufe dagegen sofort. Der Job läuft um 7:13 Uhr, danach alle 15 Minuten,
 # solange der Mac wach ist, und nach dem Anmelden.
 #
-# Feste Uhrzeiten allein reichen nicht: Vom 2. bis 5. Dezember 2026 hat launchd
-# die stündlichen StartCalendarInterval-Termine (mit Month = 12) nicht mehr
-# ausgelöst, auch nicht bei wachem Mac. StartInterval läuft über einen anderen
-# Zeitgeber und fängt das ab.
+# Kein "Month" in StartCalendarInterval: Vom 2. bis 5. Dezember 2026 hat launchd
+# die Termine mit Month = 12 nicht mehr ausgelöst, auch nicht bei wachem Mac.
+# Ein Test am 5. Dezember zeigte: Derselbe Termin ohne Month läuft, mit Month
+# nicht. StartInterval läuft über einen anderen Zeitgeber und ist die Reserve.
 #
 # Mehrfach geht trotzdem nichts raus: Das Skript fragt zuerst den Tages-Merker
 # ab, den der Workflow nach dem Senden setzt, und der Workflow prüft ihn noch
